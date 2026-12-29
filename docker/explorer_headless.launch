@@ -1,0 +1,41 @@
+<!-- Upstream single_mmpf_node.launch / single_rrt_node.launch without RViz; the result files go to $(arg out). -->
+<launch>
+  <arg name="method" default="mmpf"/>
+  <arg name="out"/>
+
+  <node if="$(eval method == 'mmpf')" pkg="mmpf" type="mmpf_node" name="robot1_mmpf" output="screen">
+    <param name="map_topic" value="robot1/map"/>
+    <param name="costmap_topic" value="robot1/move_base/global_costmap/costmap"/>
+    <param name="robot_base_frame" value="robot1/base_footprint"/>
+    <param name="rate" value="1"/>
+    <param name="robot_frame" value="robot1/map"/>
+    <param name="namespace" value="robot1"/>
+    <param name="n_robot" value="1"/>
+    <param name="this_robot_idx" value="1"/>
+    <param name="robot_ano_frame_preffix" value="robot"/>
+    <param name="robot_ano_frame_suffix" value="/base_footprint"/>
+    <param name="trajectory_query_name" value="robot1/trajectory_query"/>
+    <param name="output_file" value="$(arg out)/upstream_trajectory.txt"/>
+    <param name="output_map_file" value="$(arg out)/upstream_map.txt"/>
+  </node>
+
+  <node if="$(eval method == 'rrt')" pkg="rrt" type="rrt_node" name="robot1_rrt" output="screen">
+    <param name="eta" value="1.0"/>
+    <param name="map_topic" value="robot1/map"/>
+    <param name="costmap_topic" value="robot1/move_base/global_costmap/costmap"/>
+    <param name="frontier_topic" value="robot1/frontiers"/>
+    <param name="robot_frame" value="robot1/map"/>
+    <param name="robot_base_frame" value="robot1/base_footprint"/>
+    <param name="info_radius" value="1"/>
+    <param name="costmap_pixel_threshold" value="0"/>
+    <param name="namespace" value="robot1"/>
+    <param name="rate" value="100"/>
+    <param name="n_robot" value="1"/>
+    <param name="this_robot_idx" value="1"/>
+    <param name="robot_ano_frame_preffix" value="robot"/>
+    <param name="robot_ano_frame_suffix" value="/map"/>
+    <param name="trajectory_query_name" value="robot1/trajectory_query"/>
+    <param name="output_file" value="$(arg out)/upstream_trajectory.txt"/>
+    <param name="output_map_file" value="$(arg out)/upstream_map.txt"/>
+  </node>
+</launch>

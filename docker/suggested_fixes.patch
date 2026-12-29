@@ -1,0 +1,62 @@
+diff --git a/src/mmpf/src/mmpf_node.cpp b/src/mmpf/src/mmpf_node.cpp
+index a0beec1..d2d0f5a 100755
+--- a/src/mmpf/src/mmpf_node.cpp
++++ b/src/mmpf/src/mmpf_node.cpp
+@@ -355,6 +355,27 @@ int main(int argc, char** argv) {
+             }
+         }
+ 
++        // ------------------------------------------ remove leftover holes: groups of fewer than 4 unknown cells.
++        {
++            std::vector<int* > rest(targets), kept;
++            while(rest.size() > 0){
++                std::vector<int* > group(1, rest.back());
++                rest.pop_back();
++                for(int k = 0; k < group.size(); k++){
++                    for(int i = rest.size()-1; i >= 0; i--){
++                        if(abs(rest[i][0] - group[k][0]) + abs(rest[i][1] - group[k][1]) < 3){
++                            group.push_back(rest[i]);
++                            rest.erase(rest.begin() + i);
++                        }
++                    }
++                }
++                if(group.size() > 3){
++                    kept.insert(kept.end(), group.begin(), group.end());
++                }
++            }
++            targets.swap(kept);
++        }
++
+         // ------------------------------------------ exploration finish detection
+         if(targets.size() == 0){
+             if(no_targets_count == 4){
+@@ -363,7 +384,7 @@ int main(int argc, char** argv) {
+                 cartographer_ros_msgs::TrajectoryQuery srv;
+                 srv.request.trajectory_id = 0;
+                 trajectory_query_client.call(srv);
+-                double trajectory_length, exploration_time;
++                double trajectory_length = 0, exploration_time;
+                 exploration_time = srv.response.trajectory[0].header.stamp.sec;
+                 exploration_time =srv.response.trajectory.back().header.stamp.sec - exploration_time;
+                 std::cout <<  ns << "exploration_time is:" << exploration_time << " seconds" << std::endl;
+@@ -399,6 +420,7 @@ int main(int argc, char** argv) {
+ 
+             no_targets_count ++;
+             std::cout << ns << "no targets count = " << no_targets_count << std::endl;
++            ros::spinOnce();
+             rate.sleep();
+             continue;
+         }
+diff --git a/src/rrt/src/rrt_node_tf.cpp b/src/rrt/src/rrt_node_tf.cpp
+index fd8a207..1aee380 100755
+--- a/src/rrt/src/rrt_node_tf.cpp
++++ b/src/rrt/src/rrt_node_tf.cpp
+@@ -634,7 +634,7 @@ int main(int argc, char **argv)
+                     cartographer_ros_msgs::TrajectoryQuery srv;
+                     srv.request.trajectory_id = 0;
+                     trajectory_query_client.call(srv);
+-                    double trajectory_length, exploration_time;
++                    double trajectory_length = 0, exploration_time;
+                     exploration_time = srv.response.trajectory[0].header.stamp.sec;
+                     exploration_time =srv.response.trajectory.back().header.stamp.sec - exploration_time;
+                     std::cout << "exploration_time is:" << exploration_time << " seconds" << std::endl;

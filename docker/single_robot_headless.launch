@@ -1,0 +1,71 @@
+<!-- Single-robot stack of upstream small/large_env_single_robot.launch, single_robot.launch and
+     cartographer_teb.launch, without the Gazebo window and without gen_occupancy_grid
+     (matchStamps2tf_pointnet_map_tf.py), which matches the submaps of several robots and needs the authors'
+     network weights. All other nodes and parameters are the upstream ones. -->
+<launch>
+  <arg name="env" default="small"/>
+
+  <include file="$(find gazebo_ros)/launch/empty_world.launch">
+    <arg name="world_name" value="$(find turtlebot3sim)/worlds/$(arg env).world"/>
+    <arg name="paused" value="false"/>
+    <arg name="use_sim_time" value="true"/>
+    <arg name="gui" value="false"/>
+    <arg name="headless" value="true"/>
+    <arg name="debug" value="false"/>
+  </include>
+
+  <group ns="robot1">
+    <include file="$(find turtlebot3sim)/launch/includes/robot.launch.xml">
+      <arg name="robot_name" value="robot1"/>
+      <arg name="model" value="burger"/>
+      <arg name="init_pose" value="-x 7 -y 5.0 -z 0.0 -Y 1.57"/>
+    </include>
+
+    <include file="$(find turtlebot3sim)/launch/includes/move_base_robot.launch">
+      <arg name="model" value="burger"/>
+      <arg name="robot_name" value="robot1"/>
+    </include>
+
+    <node pkg="cartographer_ros" type="cartographer_node" name="cartographer_node" output="screen"
+          args="-configuration_directory $(find turtlebot3sim)/config
+                -configuration_basename turtlebot3_robot1.lua">
+      <remap from="imu" to="flat_imu"/>
+    </node>
+    <node pkg="cartographer_ros" type="cartographer_occupancy_grid_node"
+          name="cartographer_occupancy_grid_node" args="-resolution 0.05">
+      <remap from="map" to="cartographer_discrete_map"/>
+    </node>
+
+    <node name="submap_msg_remap" pkg="smmr_explore_wrapper" required="true" type="msg_remap.py" output="log">
+      <remap from="msg_in" to="submap_list"/>
+      <remap from="msg_out" to="/submap_list"/>
+    </node>
+    <node name="map_register" pkg="multirobot_map_merge" required="true" type="map_register" output="log">
+      <param name="estimation_confidence" value="0.0"/>
+      <remap from="GetMapTransform" to="GetMapTransform_submap_img"/>
+    </node>
+    <node name="icp_register" pkg="icp_registration" required="true" type="icp_node" output="log">
+      <remap from="doing_icp" to="GetMapTransform_submap_pcl"/>
+      <remap from="laser_icp" to="GetMapTransform_laser_scan"/>
+    </node>
+    <node name="map_merge" pkg="multirobot_map_merge" required="true" type="map_merge" output="log">
+      <param name="known_init_poses" value="true"/>
+      <param name="robot_map_topic" value="cartographer_discrete_map"/>
+      <param name="merged_map_topic" value="cartographerMap"/>
+      <param name="robot_namespace" value=""/>
+      <param name="world_frame" value="/robot1/map"/>
+      <param name="robot_map_frame" value="map"/>
+    </node>
+
+    <node name="graythreenode" pkg="graythree" type="graythree_node"/>
+    <node pkg="turtlebot3_slam" type="flat_world_imu_node" name="flat_world_imu_node" output="screen">
+      <remap from="imu_in" to="imu"/>
+      <remap from="imu_out" to="flat_imu_in"/>
+    </node>
+    <node pkg="turtlebot3sim" type="ImuChange.py" name="ImuChange_node" args="-c robot1/base_footprint"
+          output="screen">
+      <remap from="input" to="flat_imu_in"/>
+      <remap from="output" to="flat_imu"/>
+    </node>
+  </group>
+</launch>
