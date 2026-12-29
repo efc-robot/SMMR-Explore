@@ -193,7 +193,7 @@ This is the second crash of `rrt_node` (after large RRT 2), now in 8 runs with t
 
 1. *Unknown cells that the lidar cannot clear.* In the open parts of the large world many beams have no return within 3.5 m (223 of 360 in one
    check). `cartographer_ros` drops them, so Cartographer gets no free space in these directions and even cells 0.1 m from the robot stay unknown.
-   MMPF sends a goal next to these cells, the goal is within `xy_goal_tolerance`, and nothing changes any more. In both large MMPF runs of
+   MMPF sends a goal next to these cells, the goal is within `xy_goal_tolerance`, and nothing changes for a long time, sometimes until the limit. In both large MMPF runs of
    the first day, the wall behind the last frontier was at least 3.9 m away in the world file (5.2 m for the single cell of large MMPF 1).
 2. *The local planner cannot transform the plan.* In some periods 80 to 90 % of the control cycles fail with "Could not transform the global plan",
    because the map-to-odom transform of Cartographer is 1 or 2 ms older than the requested time. The robot then hardly moves. This happened in
@@ -235,7 +235,8 @@ C = released code, D = with `docker/suggested_fixes.patch` (it changes MMPF; in 
   random iterations on the final small map.
 - The only pair of complete large runs with released code (MMPF 718 s and 231 m, RRT 867 s and 295 m) would be 1.21x faster and 21 % shorter. One run each
   proves nothing.
-- A run was stopped by us when the robot moved less than 0.5 m in 600 s. It counts with the limit.
+- A run was stopped by us when the robot moved less than 0.5 m in 600 s. It counts with the limit. The final test below shows that
+  a robot can move again after 13 minutes, so the stopped runs might have continued.
 
 **Early end** (small MMPF 4). The map file that MMPF wrote at the end has 41.175 m2 of free space and 30105 cells. The published map had this area at
 89 s, and the run ended at 94 s with 44.6 m2 and 34695 cells. So the last five tests used a map that was 5 s old. The recomputed filters find
@@ -247,3 +248,7 @@ repository, which includes the lidar of the installed `turtlebot3_description` (
 
 **Licences**: no licence file at the top level. `mmpf_node.cpp` and `rrt_node_tf.cpp` have an MIT text in the header, `m-explore` has a BSD licence
 file, `robot_pose_ekf` says BSD in `package.xml`, and the other packages say `TODO`.
+
+**Final test**: default demo from a fresh clone of the pushed branch (`docker build`, 3.5 m lidar, small world, MMPF): `PASS` after 1479 s, only 21 s
+before the limit, 146.9 m, 261.5 m2, real-time factor 1.00. The robot stood still from about 360 s to 1160 s. The live check at 700 s showed cause 1: goal 0.15 m
+away, 152 of 360 beams without return, 116 of them towards unknown cells.
